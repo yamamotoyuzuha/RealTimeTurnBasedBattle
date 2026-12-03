@@ -13,16 +13,6 @@ public class FormationCharacterListDisplay : MonoBehaviour
     [SerializeField] private GameObject _characterSelectButtonPrefab; // キャラクターアイコンのPrefab
     [SerializeField] private Transform _parentUIPosition; // キャラクターアイコンの生成場所
 
-    private void Awake()
-    {
-
-    }
-
-    private void Start()
-    {
-
-    }
-
     /// <summary>
     /// キャラクターアイコンの生成
     /// </summary>
