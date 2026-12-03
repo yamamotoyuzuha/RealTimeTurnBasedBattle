@@ -6,8 +6,9 @@ using UnityEngine;
 public class TitleSceneUIManager : MonoBehaviour
 {
     [SerializeField] private CharacterFormationDisplay _characterFormationDisplay;
-    [Header("タイトルのUI")] [SerializeField] private GameObject _titleUIObj;
-    [Header("編成画面のUI")] [SerializeField] private GameObject _formationUIObj;
+    [Header("タイトルのUI"), SerializeField] private GameObject _titleUIObj;
+    [Header("編成画面のUI"), SerializeField] private GameObject _formationUIObj;
+    [Header("キャラクター編成画面のUI"), SerializeField] private GameObject _characterSelectUIObj;
 
     /// <summary>
     /// 現在のタイトル画面の遷移状態
@@ -30,7 +31,7 @@ public class TitleSceneUIManager : MonoBehaviour
         {
             case TitleSceneState.Home:
                 _titleUIObj.SetActive(false);
-                _formationUIObj.SetActive(true);
+                _characterSelectUIObj.SetActive(true);
                 _characterFormationDisplay.DisplayFormation(true);
                 _currentTitleSceneState = TitleSceneState.Formation;
                 TitleCameraAngleControl.Instance.ChangeCameraAngle(_currentTitleSceneState);
@@ -38,7 +39,7 @@ public class TitleSceneUIManager : MonoBehaviour
             
             case TitleSceneState.Formation:
                 _titleUIObj.SetActive(true);
-                _formationUIObj.SetActive(false);
+                _characterSelectUIObj.SetActive(false);
                 _characterFormationDisplay.DisplayFormation(false);
                 _currentTitleSceneState = TitleSceneState.Home;
                 TitleCameraAngleControl.Instance.ChangeCameraAngle(_currentTitleSceneState);
