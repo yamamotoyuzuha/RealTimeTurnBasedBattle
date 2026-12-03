@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,22 +21,23 @@ public class CharacterFormationDisplay : MonoBehaviour
     private FormationSlotButton[] _formationSlotButtons; // 編成スロットUIの保持
     private int _currentSelectIndex = -1; // 現在、選択している編成枠
 
+    /// <summary>
+    /// 選択画面を押したときの処理
+    /// </summary>
+    public event Action OnCharacterSelectionStarted;
+    /// <summary>
+    /// 選択画面から戻る時の処理
+    /// </summary>
+    public event Action OnCharacterSelectionFinished;
+
     private void Start()
     {
         Initialize();
         GenerationFormationModel();
         GenerationFormationSlotUI();
         _formationCharacterListDisplay.GenerationCharacterIconListUI(this);
-    }
-
-    private void Update()
-    {
-        // TODO：これは仮のデバッグです
-        // TODO：おわったら消す
-        if (Input.GetKeyDown(KeyCode.A))
-        {
-            ConfirmCharacterSelection();
-        }
+        // 初期編成を追加
+        CombatInformationManager.Instance.AddCombatInfoCharacter(GetCurrentFormationData());
     }
 
     /// <summary>
@@ -45,11 +47,26 @@ public class CharacterFormationDisplay : MonoBehaviour
     {
         _formationSlotDragController.OnFormationSlotSwapRequested += SwapFormation;
     }
+
+    /// <summary>
+    /// 現在の編成キャラクターを取得
+    /// </summary>
+    /// <returns>現在の編成データ</returns>
+    private List<CharacterBaseData> GetCurrentFormationData()
+    {
+        var data =  new List<CharacterBaseData>();
+        foreach (var d in _currentFormationData)
+        {
+            data.Add(d.CharacterBaseData);
+        }
+
+        return data;
+    }
     
     /// <summary>
     /// 編成枠が選択されたとき
     /// </summary>
-    public void OnFormationSlotSelected(int selectIndex)
+    private void OnFormationSlotSelected(int selectIndex)
     {
         _formationCharacterListDisplay.DisplaySwitch(true);
         _formationButtonUI.SetActive(false);
@@ -60,7 +77,7 @@ public class CharacterFormationDisplay : MonoBehaviour
         _formationCharacterModelDisplay.DisplaySwitch(false);
         _selectedCharacterModelDisplay.DisplaySwitch(true);
         
-        TitleCameraAngleControl.Instance.ChangeCameraAngle(TitleSceneState.Selection);
+        OnCharacterSelectionStarted?.Invoke();
     }
     
     /// <summary>
@@ -76,23 +93,19 @@ public class CharacterFormationDisplay : MonoBehaviour
     /// <summary>
     /// キャラクター選択を終了する
     /// </summary>
-    public void ConfirmCharacterSelection()
+    /// <param name="flag">true：編成を更新する　false：編成を更新しない</param>
+    public void ConfirmCharacterSelection(bool flag)
     {
         if (_currentSelectIndex < 0) return;
         
-        UpdateFormationCharacterData();
+        // 編成の更新を行う
+        if(flag) UpdateFormationCharacterData();
         ReturnFormationDisplay();
         _currentSelectIndex = -1;
         
         // 現在の編成を保存する
-        // TODO：ここを毎回newする必要性はあるのだろうか
-        var party = new List<CharacterBaseData>();
-        foreach (var data in _currentFormationData)
-        {
-            party.Add(data.CharacterBaseData);
-        }
-        CombatInformationManager.Instance.AddCombatInfoCharacter(party);
-        TitleCameraAngleControl.Instance.ChangeCameraAngle(TitleSceneState.Formation);
+        CombatInformationManager.Instance.AddCombatInfoCharacter(GetCurrentFormationData());
+        OnCharacterSelectionFinished?.Invoke();
     }
 
     /// <summary>
