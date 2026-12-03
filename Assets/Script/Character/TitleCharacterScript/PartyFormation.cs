@@ -53,7 +53,7 @@ public class PartyFormation : MonoBehaviour
         {
             SelectedCharacter(i);
         }
-        CombatInformationManager.Instance.AddCombatInfoCharacter(_partys);
+        //CombatInformationManager.Instance.AddCombatInfoCharacter(_partys);
     }
 
     void Update()
@@ -110,7 +110,7 @@ public class PartyFormation : MonoBehaviour
                 _titleUIManager.onTitleShow?.Invoke();
                 
                 //非表示にしたタイミングでパーティー編成の確定
-                CombatInformationManager.Instance.AddCombatInfoCharacter(_partys);
+                //CombatInformationManager.Instance.AddCombatInfoCharacter(_partys);
             }
         }
     }
