@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using Cinemachine;
 using UnityEngine;
 
@@ -9,13 +7,11 @@ using UnityEngine;
 public class TitleCameraAngleControl : MonoBehaviour
 {
     public static TitleCameraAngleControl Instance { get; private set; }
-
-    [Header("カメラ")]
-    [SerializeField] private CinemachineVirtualCamera _virtualCamera;
-    [Header("カメラ位置")] 
-    [SerializeField] private Transform _homePos;
-    [SerializeField] private Transform _formationPos;
-    [SerializeField] private Transform _selectionPos;
+    
+    [Header("ホームカメラ"), SerializeField] private CinemachineVirtualCamera _homeVirtualCamera;
+    [Header("編成画面カメラ"), SerializeField] private CinemachineVirtualCamera _formationVirtualCamera;
+    [Header("選択画面カメラ"),  SerializeField] private CinemachineVirtualCamera _selectionVirtualCamera;
+    private const int Priority = 10; // カメラの優先度
 
     private void Awake()
     {
@@ -35,20 +31,28 @@ public class TitleCameraAngleControl : MonoBehaviour
     /// <param name="state">変更後のカメラアングル</param>
     public void ChangeCameraAngle(TitleSceneState state)
     {
+        CameraPriorityReset();
+
         switch (state)
         {
             case TitleSceneState.Home:
-                _virtualCamera.Follow = _homePos;
-                _virtualCamera.LookAt = _homePos;
+                _homeVirtualCamera.Priority = Priority;
                 break;
+            
             case TitleSceneState.Formation:
-                _virtualCamera.Follow = _formationPos;
-                _virtualCamera.LookAt = _formationPos;
+                _formationVirtualCamera.Priority = Priority;
                 break;
+            
             case TitleSceneState.Selection:
-                _virtualCamera.Follow = _selectionPos;
-                _virtualCamera.LookAt = _selectionPos;
+                _selectionVirtualCamera.Priority = Priority;
                 break;
         }
+    }
+
+    private void CameraPriorityReset()
+    {
+        _homeVirtualCamera.Priority = 0;
+        _formationVirtualCamera.Priority = 0;
+        _selectionVirtualCamera.Priority = 0;
     }
 }
