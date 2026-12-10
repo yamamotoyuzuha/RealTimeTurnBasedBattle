@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cinemachine;
 using UnityEngine;
 
 /// <summary>
@@ -22,7 +23,6 @@ public class CharacterFormationDisplay : MonoBehaviour
     [SerializeField] private GameObject _formationSlotButtonPrefab;  // スロットのPrefab
     private FormationSlotButton[] _formationSlotButtons; // 編成スロットUIの保持
     private int _currentSelectIndex = -1; // 現在、選択している編成枠
-    private bool _isInitializedSlotButtons = false; // 編成スロットの生成フラグ
 
     /// <summary>
     /// 選択画面を押したときの処理
@@ -119,6 +119,9 @@ public class CharacterFormationDisplay : MonoBehaviour
     {
         _formationButtonUI.SetActive(flag);
         _formationCharacterModelDisplay.DisplaySwitch(flag);
+        
+        if (flag) TitleCameraAngleControl.Instance.RegisterCameraEvent(UpdateFormationSlotButtonPosition);
+        else TitleCameraAngleControl.Instance.UnregisterCameraEvent(UpdateFormationSlotButtonPosition);
     }
 
     /// <summary>
@@ -180,26 +183,20 @@ public class CharacterFormationDisplay : MonoBehaviour
         }
     }
     
-    // TODO：カメラが編成画面にいるときではないと、UIがちゃんとした位置に表示されないから注意する
-
     /// <summary>
     /// UIの生成
     /// </summary>
     private void GenerationFormationSlotUI()
     {
-        _isInitializedSlotButtons = true;
-        
         var count = _currentFormationData.Count;
         _formationSlotButtons = new FormationSlotButton[count];
         // UIを生成して、データの設定を行う
         for (int i = 0; i < count; i++)
         {
             // 表示位置を取得
-            var screenPos =
-                UIPositionConverter.WorldToScreenPosition(
-                    _formationCharacterModelDisplay.GenerateFormationPositions[i].position, _mainCamera);
-            var localPos =
-                UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
+            var worldPos = _formationCharacterModelDisplay.GenerateFormationPositions[i].position;
+            var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos, _mainCamera);
+            var localPos = UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
             
             var data = _currentFormationData[i];
             var obj = Instantiate(_formationSlotButtonPrefab, _formationButtonUI.transform);
@@ -210,6 +207,20 @@ public class CharacterFormationDisplay : MonoBehaviour
             _formationSlotButtons[i] = slotButton;
             
             ActionRegister(slotButton);
+        }
+    }
+
+    /// <summary>
+    /// 編成スロットUIの位置を更新する
+    /// </summary>
+    private void UpdateFormationSlotButtonPosition(CinemachineBrain brain)
+    {
+        for (int i = 0; i < _formationSlotButtons.Length; i++)
+        {
+            var worldPos = _formationCharacterModelDisplay.GenerateFormationPositions[i].position;
+            var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos, _mainCamera);
+            var localPos = UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
+            _formationSlotButtons[i].transform.localPosition = localPos;
         }
     }
 
