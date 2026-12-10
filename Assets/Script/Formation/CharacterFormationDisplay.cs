@@ -13,13 +13,16 @@ public class CharacterFormationDisplay : MonoBehaviour
     [SerializeField] private SelectCharacterModelDisplay _selectedCharacterModelDisplay;
     [SerializeField] private FormationCharacterListDisplay _formationCharacterListDisplay;
     [SerializeField] private FormationSlotDragController _formationSlotDragController;
+    [SerializeField] private Camera _mainCamera;
     [Header("最大編成メンバー数"), SerializeField] private int _maximumFormation;
     [Header("現在の編成"), SerializeField] private List<CharacterTitleData> _currentFormationData;
     [Header("UI")]
+    [SerializeField] private Canvas _canvas;                         // キャンバス
     [SerializeField] private GameObject _formationButtonUI;          // 編成スロットのUI
     [SerializeField] private GameObject _formationSlotButtonPrefab;  // スロットのPrefab
     private FormationSlotButton[] _formationSlotButtons; // 編成スロットUIの保持
     private int _currentSelectIndex = -1; // 現在、選択している編成枠
+    private bool _isInitializedSlotButtons = false; // 編成スロットの生成フラグ
 
     /// <summary>
     /// 選択画面を押したときの処理
@@ -176,19 +179,31 @@ public class CharacterFormationDisplay : MonoBehaviour
             _formationCharacterModelDisplay.DisplayFormationCharacterModel(data, i);
         }
     }
+    
+    // TODO：カメラが編成画面にいるときではないと、UIがちゃんとした位置に表示されないから注意する
 
     /// <summary>
     /// UIの生成
     /// </summary>
-    private void GenerationFormationSlotUI() 
+    private void GenerationFormationSlotUI()
     {
+        _isInitializedSlotButtons = true;
+        
         var count = _currentFormationData.Count;
         _formationSlotButtons = new FormationSlotButton[count];
         // UIを生成して、データの設定を行う
-        for (int i = 0; i < _currentFormationData.Count; i++)
+        for (int i = 0; i < count; i++)
         {
+            // 表示位置を取得
+            var screenPos =
+                UIPositionConverter.WorldToScreenPosition(
+                    _formationCharacterModelDisplay.GenerateFormationPositions[i].position, _mainCamera);
+            var localPos =
+                UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
+            
             var data = _currentFormationData[i];
             var obj = Instantiate(_formationSlotButtonPrefab, _formationButtonUI.transform);
+            obj.transform.localPosition = localPos;
             // 編成枠の設定
             var slotButton = obj.GetComponent<FormationSlotButton>();
             slotButton.Initialize(data, i);
