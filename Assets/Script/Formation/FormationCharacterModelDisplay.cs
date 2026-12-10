@@ -8,6 +8,10 @@ public class FormationCharacterModelDisplay : MonoBehaviour
     [SerializeField] private CharacterModelManager _characterModelManager;
     [Header("生成場所のルート"), SerializeField] private GameObject _generateRoot;
     [Header("生成場所"), SerializeField] private Transform[] _generateFormationPositions;
+    /// <summary>
+    /// モデルの生成場所
+    /// </summary>
+    public Transform[] GenerateFormationPositions => _generateFormationPositions;
     
     private CharacterTitleData[] _currentDisplayFormationModels;        // 編成画面で表示中のモデル
    

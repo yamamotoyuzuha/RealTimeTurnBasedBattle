@@ -21,6 +21,7 @@ public class CharacterFormationDisplay : MonoBehaviour
     [SerializeField] private Canvas _canvas;                         // キャンバス
     [SerializeField] private GameObject _formationButtonUI;          // 編成スロットのUI
     [SerializeField] private GameObject _formationSlotButtonPrefab;  // スロットのPrefab
+    [SerializeField] private Vector3 _uiOffset = new (0, 1, 0);      // 編成スロットUIのオフセット
     private FormationSlotButton[] _formationSlotButtons; // 編成スロットUIの保持
     private int _currentSelectIndex = -1; // 現在、選択している編成枠
 
@@ -195,7 +196,7 @@ public class CharacterFormationDisplay : MonoBehaviour
         {
             // 表示位置を取得
             var worldPos = _formationCharacterModelDisplay.GenerateFormationPositions[i].position;
-            var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos, _mainCamera);
+            var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos + _uiOffset, _mainCamera);
             var localPos = UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
             
             var data = _currentFormationData[i];
@@ -218,7 +219,7 @@ public class CharacterFormationDisplay : MonoBehaviour
         for (int i = 0; i < _formationSlotButtons.Length; i++)
         {
             var worldPos = _formationCharacterModelDisplay.GenerateFormationPositions[i].position;
-            var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos, _mainCamera);
+            var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos + _uiOffset, _mainCamera);
             var localPos = UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
             _formationSlotButtons[i].transform.localPosition = localPos;
         }
