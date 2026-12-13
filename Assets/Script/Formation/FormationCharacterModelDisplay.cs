@@ -35,6 +35,13 @@ public class FormationCharacterModelDisplay : MonoBehaviour
             var currentModel = _characterModelManager.GetCharacterModel(currentData, parent);
             if (currentModel != null) currentModel.SetActive(false);
         }
+        
+        // 空きスロットであれば、生成も取得も行わない
+        if (characterTitleData == null)
+        {
+            _currentDisplayFormationModels[slotIndex] = null;
+            return;
+        }
 
         // 新しいモデルを取得
         var nextModel = _characterModelManager.GetOrCreateCharacterModel(characterTitleData, parent);

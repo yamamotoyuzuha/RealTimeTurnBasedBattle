@@ -16,7 +16,7 @@ public class CharacterFormationDisplay : MonoBehaviour
     [SerializeField] private FormationSlotDragController _formationSlotDragController;
     [SerializeField] private Camera _mainCamera;
     [Header("最大編成メンバー数"), SerializeField] private int _maximumFormation;
-    [Header("現在の編成"), SerializeField] private List<CharacterTitleData> _currentFormationData;
+    [Header("現在の編成"), SerializeField] private List<FormationSlotData> _currentFormationData;
     [Header("UI")]
     [SerializeField] private Canvas _canvas;                         // キャンバス
     [SerializeField] private GameObject _formationButtonUI;          // 編成スロットのUI
@@ -24,6 +24,12 @@ public class CharacterFormationDisplay : MonoBehaviour
     [SerializeField] private Vector3 _uiOffset = new (0, 1, 0);      // 編成スロットUIのオフセット
     private FormationSlotButton[] _formationSlotButtons; // 編成スロットUIの保持
     private int _currentSelectIndex = -1; // 現在、選択している編成枠
+    
+    
+    // TODO：選択画面のカメラアングルを修正する
+    // TODO：空きがあるところを選択すると、選択画面でエラーがでるから修正する
+    // TODO：上記を修正すれば、編成画面、選択画面の処理自体は修正完了
+    
 
     /// <summary>
     /// 選択画面を押したときの処理
@@ -58,10 +64,12 @@ public class CharacterFormationDisplay : MonoBehaviour
     /// <returns>現在の編成データ</returns>
     private List<CharacterBaseData> GetCurrentFormationData()
     {
-        var data =  new List<CharacterBaseData>();
+        var data = new List<CharacterBaseData>();
         foreach (var d in _currentFormationData)
         {
-            data.Add(d.CharacterBaseData);
+            if(d.FormationSlotState != FormationSlotState.Assigned) continue;
+            
+            data.Add(d.CharacterTitleData.CharacterBaseData);
         }
 
         return data;
@@ -72,12 +80,15 @@ public class CharacterFormationDisplay : MonoBehaviour
     /// </summary>
     private void OnFormationSlotSelected(int selectIndex)
     {
+        var data = _currentFormationData[selectIndex];
+        if(data.FormationSlotState == FormationSlotState.Locked) return;
+        
         _formationCharacterListDisplay.DisplaySwitch(true);
         _formationButtonUI.SetActive(false);
         _currentSelectIndex = selectIndex;
         
         // 選択画面に現在の編成キャラクターを表示
-        _selectedCharacterModelDisplay.DisplaySelectCharacterModel(_currentFormationData[selectIndex]);
+        _selectedCharacterModelDisplay.DisplaySelectCharacterModel(data.CharacterTitleData);
         _formationCharacterModelDisplay.DisplaySwitch(false);
         _selectedCharacterModelDisplay.DisplaySwitch(true);
         
@@ -133,7 +144,7 @@ public class CharacterFormationDisplay : MonoBehaviour
         var selectedData = _selectedCharacterModelDisplay.CurrentSelectModel;
         if(selectedData == null) return;
         
-        _currentFormationData[_currentSelectIndex] = selectedData;
+        _currentFormationData[_currentSelectIndex].SetCharacterTitleData(selectedData);
         _formationSlotButtons[_currentSelectIndex].SetCharacterTitleData(selectedData);
         _formationCharacterModelDisplay.DisplayFormationCharacterModel(selectedData, _currentSelectIndex);
     }
@@ -158,17 +169,17 @@ public class CharacterFormationDisplay : MonoBehaviour
     /// <param name="dropIndex">ドロップした編成枠のインデックス</param>
     private void SwapFormation(int dragIndex, int dropIndex)
     {
+        if(dragIndex == dropIndex) return;
+        var dragData = _currentFormationData[dragIndex];
+        var dropData = _currentFormationData[dropIndex];
+        
+        if(dragData.FormationSlotState == FormationSlotState.Locked || dropData.FormationSlotState == FormationSlotState.Locked) return;
         // 編成データの入れ替え
-        (_currentFormationData[dragIndex], _currentFormationData[dropIndex]) 
-            = (_currentFormationData[dropIndex], _currentFormationData[dragIndex]);
+        _currentFormationData[dragIndex] = dropData;
+        _currentFormationData[dropIndex] = dragData;
         
-        // 編成枠のデータの入れ替え
-        _formationSlotButtons[dragIndex].SetCharacterTitleData(_currentFormationData[dragIndex]);
-        _formationSlotButtons[dropIndex].SetCharacterTitleData(_currentFormationData[dropIndex]);
-        
-        // キャラクターモデルの更新
-        _formationCharacterModelDisplay.DisplayFormationCharacterModel(_currentFormationData[dragIndex], dragIndex);
-        _formationCharacterModelDisplay.DisplayFormationCharacterModel(_currentFormationData[dropIndex], dropIndex);
+        UpdateFormationSlot(dragIndex);
+        UpdateFormationSlot(dropIndex);
     }
 
     /// <summary>
@@ -180,7 +191,8 @@ public class CharacterFormationDisplay : MonoBehaviour
         for (int i = 0; i < _currentFormationData.Count; i++)
         {
             var data = _currentFormationData[i];
-            _formationCharacterModelDisplay.DisplayFormationCharacterModel(data, i);
+            var characterData = data.FormationSlotState == FormationSlotState.Assigned ? data.CharacterTitleData : null;
+            _formationCharacterModelDisplay.DisplayFormationCharacterModel(characterData, i);
         }
     }
     
@@ -189,7 +201,7 @@ public class CharacterFormationDisplay : MonoBehaviour
     /// </summary>
     private void GenerationFormationSlotUI()
     {
-        var count = _currentFormationData.Count;
+        var count = _formationCharacterModelDisplay.GenerateFormationPositions.Length;
         _formationSlotButtons = new FormationSlotButton[count];
         // UIを生成して、データの設定を行う
         for (int i = 0; i < count; i++)
@@ -199,16 +211,24 @@ public class CharacterFormationDisplay : MonoBehaviour
             var screenPos = UIPositionConverter.WorldToScreenPosition(worldPos + _uiOffset, _mainCamera);
             var localPos = UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
             
-            var data = _currentFormationData[i];
-            var obj = Instantiate(_formationSlotButtonPrefab, _formationButtonUI.transform);
-            obj.transform.localPosition = localPos;
-            // 編成枠の設定
-            var slotButton = obj.GetComponent<FormationSlotButton>();
-            slotButton.Initialize(data, i);
-            _formationSlotButtons[i] = slotButton;
-            
-            ActionRegister(slotButton);
+            SetUpFormationsSlot(i, localPos);
         }
+    }
+    
+    /// <summary>
+    /// 編成スロットの設定
+    /// </summary>
+    private void SetUpFormationsSlot(int index, Vector2 pos)
+    {
+        var data = _currentFormationData[index];
+        var obj = Instantiate(_formationSlotButtonPrefab, _formationButtonUI.transform);
+        obj.transform.position = pos;
+        
+        // 編成スロットの設定
+        var slotButton = obj.GetComponent<FormationSlotButton>();
+        slotButton.Initialize(data.CharacterTitleData, index);
+        _formationSlotButtons[index] = slotButton;
+        ActionRegister(slotButton);
     }
 
     /// <summary>
@@ -223,6 +243,21 @@ public class CharacterFormationDisplay : MonoBehaviour
             var localPos = UIPositionConverter.ScreenToCanvasLocalPosition(screenPos, _canvas);
             _formationSlotButtons[i].transform.localPosition = localPos;
         }
+    }
+
+    /// <summary>
+    /// 編成スロットの更新
+    /// </summary>
+    /// <param name="index">更新を行う編成スロット</param>
+    private void UpdateFormationSlot(int index)
+    {
+        var data = _currentFormationData[index];
+        var characterData = data.FormationSlotState == FormationSlotState.Assigned ? data.CharacterTitleData : null;
+        
+        // スロット更新
+        _formationSlotButtons[index].SetCharacterTitleData(characterData);
+        // 3Dモデル更新
+        _formationCharacterModelDisplay.DisplayFormationCharacterModel(characterData, index);
     }
 
     private void ActionRegister(FormationSlotButton slotButton)
