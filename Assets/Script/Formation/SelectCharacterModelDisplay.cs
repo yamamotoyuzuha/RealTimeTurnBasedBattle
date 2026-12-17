@@ -23,6 +23,9 @@ public class SelectCharacterModelDisplay : MonoBehaviour
             if (currentModel != null) currentModel.SetActive(false);
         }
 
+        // 空きスロットであれば、生成も取得も行わない
+        if (characterTitleData == null) return;
+
         // 新しいモデルを取得
         var nextModel = _characterModelManager.GetOrCreateCharacterModel(characterTitleData, _generateSelectPoint);
         if (nextModel == null) return;
