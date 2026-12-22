@@ -13,7 +13,7 @@ public class FormationCharacterModelDisplay : MonoBehaviour
     /// </summary>
     public Transform[] GenerateFormationPositions => _generateFormationPositions;
     
-    private CharacterTitleData[] _currentDisplayFormationModels;        // 編成画面で表示中のモデル
+    private CharacterTitleData[] _currentDisplayFormationModels; // 編成画面で表示中のモデル
    
     private void Awake()
     {
@@ -46,12 +46,19 @@ public class FormationCharacterModelDisplay : MonoBehaviour
         // 新しいモデルを取得
         var nextModel = _characterModelManager.GetOrCreateCharacterModel(characterTitleData, parent);
         if (nextModel == null) return;
-
         nextModel.transform.localPosition = Vector3.zero;
         nextModel.transform.localRotation = Quaternion.identity;
-        nextModel.SetActive(true);
-
         _currentDisplayFormationModels[slotIndex] = characterTitleData;
+        // 編成画面が表示されているときだけ、モデルを表示
+        if (!_generateRoot.activeSelf)
+        {
+            nextModel.SetActive(false);
+            return;
+        }
+        nextModel.SetActive(true);
+        // アニメーション再生
+        var anim = _characterModelManager.GetCharacterAnimation(characterTitleData, parent);
+        anim?.SetFormationAnimation();
     }
 
     /// <summary>
@@ -61,5 +68,28 @@ public class FormationCharacterModelDisplay : MonoBehaviour
     public void DisplaySwitch(bool flag)
     {
         _generateRoot.SetActive(flag);
+        PlayFormationCharacterAnimation(flag);
+    }
+
+    /// <summary>
+    /// 編成キャラクターのアニメーション再生
+    /// </summary>
+    private void PlayFormationCharacterAnimation(bool flag)
+    {
+        if(!flag) return;
+
+        for (int i = 0; i < _currentDisplayFormationModels.Length; i++)
+        {
+            var data = _currentDisplayFormationModels[i];
+            if(data == null) continue;
+            var parent = _generateFormationPositions[i];
+            var model = _characterModelManager.GetCharacterModel(data, parent);
+            if(model == null) continue;
+            
+            // アニメーション再生
+            model.SetActive(true);
+            var anim = _characterModelManager.GetCharacterAnimation(data, parent);
+            anim?.SetFormationAnimation();
+        }
     }
 }

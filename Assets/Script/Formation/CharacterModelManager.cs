@@ -9,41 +9,55 @@ public class CharacterModelManager : MonoBehaviour
     /// <summary>
     /// 生成済みのモデルを管理
     /// </summary>
-    private readonly Dictionary<Transform, Dictionary<CharacterTitleData, GameObject>> _models = new();
+    //private readonly Dictionary<Transform, Dictionary<CharacterTitleData, GameObject>> _models = new();
+    private readonly Dictionary<Transform, Dictionary<CharacterTitleData, TitleCharacterModelData>> _models = new();
 
     public GameObject GetOrCreateCharacterModel(CharacterTitleData characterTitleData, Transform parent)
     {
         // 表示場所の辞書を取得
         if (!_models.TryGetValue(parent, out var models))
         {
-            models = new Dictionary<CharacterTitleData, GameObject>();
+            models = new Dictionary<CharacterTitleData, TitleCharacterModelData>();
             _models.Add(parent, models);
         }
 
         // すでに生成されている場合は再利用
         if (models.TryGetValue(characterTitleData, out var model))
         {
-            if (model != null) return model;
+            if (model != null) return model.CharacterModel;
 
             models.Remove(characterTitleData);
         }
 
         // まだ生成されていない場合は生成
-        model = Instantiate(characterTitleData.CharacterPrefab, parent);
-        model.transform.localPosition = Vector3.zero;
-        model.transform.localRotation = Quaternion.identity;
-        model.SetActive(false);
+        var m = Instantiate(characterTitleData.CharacterPrefab, parent);
+        m.transform.localPosition = Vector3.zero;
+        m.transform.localRotation = Quaternion.identity;
+        m.SetActive(false);
+        // キャラクターのモデルデータを作成
+        var mData = new TitleCharacterModelData(m);
+        models.Add(characterTitleData, mData);
 
-        models.Add(characterTitleData, model);
-
-        return model;
-    } 
+        return m;
+    }
     
     public GameObject GetCharacterModel(CharacterTitleData characterTitleData, Transform parent)
     {
+        if(characterTitleData == null || parent == null) return null;
+        
         if (_models.TryGetValue(parent, out var models) 
-            && models.TryGetValue(characterTitleData, out var model)) return model;
+            && models.TryGetValue(characterTitleData, out var model)) return model.CharacterModel;
 
+        return null;
+    }
+    
+    public OutGameAnimation GetCharacterAnimation(CharacterTitleData characterTitleData, Transform parent)
+    {
+        if(characterTitleData == null || parent == null) return null;
+        
+        if (_models.TryGetValue(parent, out var models) 
+            && models.TryGetValue(characterTitleData, out var model)) return model.Animation;
+        
         return null;
     }
 }
