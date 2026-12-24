@@ -12,7 +12,7 @@ public class UltimateDamage : UltimateBaseData
     
     public override void PlayCutIn()
     {
-        
+        Debug.LogWarning("必殺技：PlayCutIn");
     }
 
     public override async UniTask Execute(CharacterCombatSystem combatSystem, CharacterBaseStatus baseStatus)
@@ -23,6 +23,6 @@ public class UltimateDamage : UltimateBaseData
 
     public override void End()
     {
-        
+        Debug.LogWarning("必殺技：End");
     }
 }
