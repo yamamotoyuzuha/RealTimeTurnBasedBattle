@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
-using UnityEngine.Serialization;
 
 public class Enemy : MonoBehaviour, Status, EnemyBase, IAnimationCharacter
 {
