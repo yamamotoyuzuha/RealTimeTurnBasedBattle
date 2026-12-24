@@ -1,3 +1,4 @@
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -15,10 +16,11 @@ public class UltimateDamage : UltimateBaseData
         Debug.LogWarning("必殺技：PlayCutIn");
     }
 
-    public override async UniTask Execute(CharacterCombatSystem combatSystem, CharacterBaseStatus baseStatus)
+    public override async UniTask Execute(UltimateExecutionContext context)
     {
-        var damage = _takeDamage * baseStatus.Attack;
-        await combatSystem.TakeDamageAsync(damage);
+        var damage = _takeDamage * context.User.Attack;
+        var target = context.Enemies.FirstOrDefault();
+        if (target != null) await target.TakeDamageAsync(damage);
     }
 
     public override void End()

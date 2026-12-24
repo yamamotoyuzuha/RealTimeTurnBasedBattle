@@ -17,9 +17,8 @@ public abstract class UltimateBaseData : ScriptableObject
     /// <summary>
     /// 必殺技の実行
     /// </summary>
-    /// <param name="combatSystem">必殺技を受けるキャラクターの<c>CharacterCombatSystem</c>></param>
-    /// <param name="baseStatus">必殺技を与えるキャラクターの<c>CharacterBaseStatus</c>></param>
-    public abstract UniTask Execute(CharacterCombatSystem combatSystem, CharacterBaseStatus baseStatus);
+    /// <param name="context">必殺技の実行に必要な情報</param>
+    public abstract UniTask Execute(UltimateExecutionContext context);
 
     /// <summary>
     /// 必殺技の終了

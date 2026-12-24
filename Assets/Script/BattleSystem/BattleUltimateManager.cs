@@ -59,9 +59,11 @@ public class BattleUltimateManager
             ult?.PlayCutIn();
             
             await UniTask.Delay(TimeSpan.FromSeconds(2)); // TODO：仮演出であり、２秒間待つ
-            // 必殺技実行
-            var enemy = _battleCharacter.GetEnemyCharacters().FirstOrDefault();
-            if (ult != null) await ult.Execute(enemy?.CombatSystem, baseStatus);
+            // 味方と敵の取得
+            var ally = _battleCharacter.GetPlayerCharacters().Select(x => x.CombatSystem).ToList();
+            var enemies = _battleCharacter.GetEnemyCharacters().Select(x => x.CombatSystem).ToList();
+            var context = new UltimateExecutionContext(baseStatus, ally, enemies);
+            if (ult != null) await ult.Execute(context);
         }
         finally
         {
